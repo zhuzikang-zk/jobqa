@@ -14,14 +14,13 @@ def load_preview(limit=500):
     df = pd.read_sql_query("""
         SELECT j.title AS 岗位, c.name AS 公司, j.cities AS 城市,
                j.recruit_type AS 类型, j.degree_min AS 学历,
-               j.department AS 部门, j.publish_at AS 发布时间
+               j.department AS 部门, j.publish_at AS 发布时间, j.url AS 链接
         FROM job j LEFT JOIN company c ON j.company_id=c.id
         WHERE j.closed_at IS NULL LIMIT ?
     """, con, params=[limit])
     con.close()
     return df
 
-# 侧边栏
 with st.sidebar:
     st.title("🧭 导航")
     page = st.radio("功能", ["🏠 数据预览", "💬 智能问数", "📊 分析看板", "🎯 求职匹配"])
@@ -46,7 +45,13 @@ if page == "🏠 数据预览":
     c1.metric("在招岗位", f"{total:,}")
     c2.metric("公司数", f"{comp:,}")
     st.subheader("岗位样例")
-    st.dataframe(load_preview(), use_container_width=True)
+    st.dataframe(
+        load_preview(),
+        column_config={
+            "链接": st.column_config.LinkColumn("投递链接", display_text="打开 →")
+        },
+        width="stretch"
+    )
 
 elif page == "💬 智能问数":
     st.title("💬 智能问数")
