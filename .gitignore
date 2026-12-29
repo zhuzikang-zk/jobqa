@@ -3,6 +3,9 @@
 *.db
 *.csv
 
+# 本地配置（个人偏好，不提交）
+config.json
+
 # Python 缓存
 __pycache__/
 *.pyc

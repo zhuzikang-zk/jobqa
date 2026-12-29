@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-import sqlite3, glob, os, subprocess
+import sqlite3, glob, os, subprocess, json
 import pandas as pd
 import streamlit as st
 
@@ -7,6 +7,23 @@ st.set_page_config(page_title="招聘数据智能问数系统", layout="wide")
 
 DB = sorted(glob.glob(os.path.expanduser("~/.cache/jobradar/snapshots/*/jobs.db")))[-1]
 JOBRADAR = os.path.expandvars(r"%LOCALAPPDATA%\Programs\Python\Python312\Scripts\jobradar.exe")
+CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
+
+def load_config():
+    try:
+        with open(CONFIG, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+def save_config(cfg):
+    try:
+        with open(CONFIG, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+cfg = load_config()
 
 @st.cache_data(ttl=300)
 def load_preview(limit=500):
@@ -19,6 +36,13 @@ def load_preview(limit=500):
         WHERE j.closed_at IS NULL LIMIT ?
     """, con, params=[limit])
     con.close()
+    def clean_cities(s):
+        try:
+            arr = json.loads(s or "[]")
+            return "、".join(arr) if arr else "—"
+        except Exception:
+            return s or "—"
+    df["城市"] = df["城市"].map(clean_cities)
     return df
 
 with st.sidebar:
@@ -44,14 +68,40 @@ if page == "🏠 数据预览":
     c1, c2 = st.columns(2)
     c1.metric("在招岗位", f"{total:,}")
     c2.metric("公司数", f"{comp:,}")
-    st.subheader("岗位样例")
-    st.dataframe(
-        load_preview(),
-        column_config={
-            "链接": st.column_config.LinkColumn("投递链接", display_text="打开 →")
-        },
-        width="stretch"
-    )
+    st.subheader("岗位样例（点击任意一行，右侧显示详情）")
+    df = load_preview()
+    table_pct = st.session_state.get("table_pct", cfg.get("table_pct", 60))
+    left, right = st.columns([table_pct, 100 - table_pct])
+    with left:
+        event = st.dataframe(
+            df,
+            column_config={
+                "链接": st.column_config.LinkColumn("投递链接", display_text="打开 →")
+            },
+            on_select="rerun",
+            selection_mode="single-row",
+            width="stretch",
+            key="job_table"
+        )
+    with right:
+        if event.selection.rows:
+            idx = event.selection.rows[0]
+            row = df.iloc[idx]
+            with st.container(border=True):
+                st.markdown(f"### {row['岗位']}")
+                st.markdown(f"**公司**：{row['公司']}")
+                st.markdown(f"**城市**：{row['城市']}　　**类型**：{row['类型'] or '—'}　　**学历**：{row['学历'] or '—'}")
+                st.markdown(f"**部门**：{row['部门'] or '—'}　　**发布时间**：{row['发布时间'] or '—'}")
+                if row['链接']:
+                    st.link_button("去投递 →", row['链接'])
+        else:
+            st.info("👈 点击左侧表格任意一行，这里显示岗位详情")
+
+    st.slider("表格宽度占比（%）", 40, 85, table_pct, key="table_pct")
+    if st.session_state["table_pct"] != cfg.get("table_pct"):
+        cfg["table_pct"] = st.session_state["table_pct"]
+        save_config(cfg)
+    st.caption("拖动调整表格与详情卡的宽度比例，自动保存")
 
 elif page == "💬 智能问数":
     st.title("💬 智能问数")
