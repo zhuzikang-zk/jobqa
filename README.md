@@ -9,31 +9,32 @@
 - 大语言模型 API + NL2SQL（核心引擎，开发中）
 
 ## 数据
-- 数据源：jobsearchradar（中国校招 / 实习 / 社招岗位，每日更新）
-- 获取：`jobradar update --jobs-only`
+- 数据源：jobsearchradar（中国校招 / 实习 / 社招岗位，每日更新）；获取：`jobradar update --jobs-only`
+- 技能词典 `data/skills.json`（23 技能 + 别名）、公开 JD `data/jds.json`（10 条）——复制自 `jd_kb/skills_public.json` 与 `jd_kb/jds_public.json`（公开副本，2027-01-02，只含公开字段，见 data/README.md）
 
 ## 功能
 - 🏠 数据预览：岗位表格、可点击投递链接、单选行详情卡片、宽度滑块、更新数据按钮
-- 🎯 求职匹配（v0，已实现）：硬条件筛选 + 关键词打分 → Top-K 岗位 + 分数 + 命中理由（不依赖 LLM、不联网）
+- 🎯 求职匹配（v0）：硬条件筛选 + 关键词打分 → Top-K + 分数 + 命中理由；含「技能标签分权重」滑条（0=关闭）
 - 💬 智能问数、📊 分析看板：开发中
 
 ## 人岗匹配 v0
 - 核心：`matcher.py`（硬条件筛选 + 关键词打分 + 排序）
-- 画像 schema：`cities` / `recruit_types` / `degrees` / `direction_keywords` / `skills` / `publish_since` / `top_k`
-- 字段映射（jobs.db 实测）：recruit_type = social(社招)/campus(校招)/intern(实习)；degree_min = 本科/硕士/博士等；cities = JSON 数组
-- 打分权重：方向关键词 3.0 + 技能 2.0 + 新鲜度 1.0（见 matcher.py 常量注释）
-- 关键词匹配规则：ASCII 词用词边界（大小写不敏感，避免 AI 命中 Trainee、RAG 命中 Storage、SQL 命中 NoSQL）；中文用子串 + 最长匹配去重叠（"数据"与"数据分析"同命中只计一次）
-- 学历匹配规则：候选人"不限"=不限制学历；岗位多值如"本科/硕士"取最低要求；"本科及以上"按最低等级本科算
-- 示例画像：`examples/profile_*.json`（4 个合成画像）
+- 打分权重：方向关键词 3.0 + 技能 2.0 + 新鲜度 1.0
+- 关键词匹配：ASCII 词边界（含下划线、大小写不敏感）；中文子串 + 最长匹配去重叠
+- 学历匹配：候选人"不限"=不限制；岗位多值取最低要求
+- 技能标签分（衔接点，默认关闭）：`matcher.match(profile, skill_tag_weight=w)`，或页面滑条；只对「岗位技能标签 ∩ 候选人技能」计分（标题命中 2.0、仅类别/部门命中 1.0，取最高不累加）；候选技能词典未覆盖的（如 PyTorch/TensorFlow）记入覆盖缺口
 
 ## 评测
 ```
-py -3.12 eval_match.py                        # 跑全部示例画像 → examples/match_eval_example.md
-py -3.12 eval_match.py examples/xxx.json      # 只跑指定画像
-py -3.12 eval_match.py --ground-truth G.csv   # 传正例 CSV(公司,岗位)，算 Recall/Precision@K（仅本地，不入库）
+py -3.12 eval_match.py                 # 人岗匹配消融（A 时间 vs B 打分，同 K）+ 可选 --ground-truth
+py -3.12 eval_skill_tags.py            # JD → 技能标签（职责+要求=核心、加分项=加分）→ examples/skill_labels_eval.md
+py -3.12 eval_skill_ablation.py        # 技能标签分消融（weight 0.5/1.0/2.0，id 作 key）→ examples/skill_ablation.md
+py -3.12 test_skill_tags.py            # 回归用例（span 匹配/ASCII 边界/中文最长匹配）
 ```
-- 消融：A（只看时间倒序）vs B（硬条件 + 关键词打分），同 K 对比
-- 输出含：同 K 重合、正例 Recall/Precision@K、人工相关性抽评空表（1-5 分）、snapshot 标识、成功/失败数
+
+## 消融结果（4 画像，本地正例召回未评估，不能判定增益）
+- 画像1/2/3/4：Top-20 与 B 重合 20（0 新增/掉出）——交集口径下技能标签分对 Top-K 集合几乎无影响；仅画像2 排序变化（万辰集团"大数据管培生"因命中技能 bigdata 由 3.0→5.0 升到第 1）
+- 覆盖缺口：画像3 `[PyTorch]`、画像4 `[PyTorch, TensorFlow]`
 
 ## 运行
 双击 `启动系统.bat`，或：

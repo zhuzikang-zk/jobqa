@@ -2,34 +2,51 @@
 """人岗匹配 v0：可解释规则 + 关键词打分，不依赖 LLM / 不联网。
 
 数据源：jobsearchradar 招聘库 jobs.db（快照）。
-字段映射（jobs.db 实测）：
-  recruit_type: 'social'=社招 / 'campus'=校招 / 'intern'=实习
-  degree_min:   '本科'/'大专'/'硕士'/'博士'/'本科及以上'/'不限'/None 等
-  cities:       JSON 数组字符串，如 '["杭州"]'
-  publish_at:   'YYYY-MM-DD'；closed_at IS NULL 表示在招
-
-关键词匹配规则：
-  - 含 ASCII 字母的关键词（如 AI/RAG/Python/SQL）用词边界匹配（大小写不敏感），避免 "AI" 命中 Trainee、"RAG" 命中 Storage、"SQL" 命中 NoSQL
-  - 纯中文关键词用子串匹配，命中词做"最长匹配去重叠"（"数据"与"数据分析"同命中只计一次）
+关键词匹配规则：ASCII 词边界（大小写不敏感）、中文子串 + 最长匹配去重叠。
+技能标签分（衔接点，默认关闭）：只对"岗位技能标签 ∩ 候选人技能"计分，见 score_jobs。
 """
 import sqlite3, glob, os, json, re
 from datetime import datetime
 import pandas as pd
+import skill_tags
 
 DB = sorted(glob.glob(os.path.expanduser("~/.cache/jobradar/snapshots/*/jobs.db")))[-1]
 
 RECRUIT_TYPE_MAP = {"实习": "intern", "校招": "campus", "社招": "social"}
 RECRUIT_TYPE_REV = {v: k for k, v in RECRUIT_TYPE_MAP.items()}
 
-# 打分权重（常量；方向决定"对不对路"，技能决定"匹配度"，新鲜度决定"是否还在招"）
 W_DIRECTION = 3.0
 W_SKILL = 2.0
 W_FRESH = 1.0
 
-# 学历等级（候选人学历 >= 岗位最低要求 即通过）
+# 技能标签分（衔接点）：标题命中 2.0，仅类别/部门命中 1.0（同一技能取最高，不累加）
+W_SKILL_TAG_TITLE = 2.0
+W_SKILL_TAG_OTHER = 1.0
+
 DEGREE_LEVELS = {"博士": 4, "硕士": 3, "本科": 2, "大专": 1, "专科": 1, "中专": 1, "中技": 1}
 
-NOW = datetime.now()  # 新鲜度基准：当前日期
+NOW = datetime.now()
+
+_SKILLS = None
+_SKILL_ALIAS = None
+_SKILL_NAME = {}
+
+
+def _load_skills():
+    global _SKILLS, _SKILL_ALIAS, _SKILL_NAME
+    if _SKILLS is None:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "skills.json")
+        _SKILLS = skill_tags.load_skills(path)
+        _SKILL_ALIAS = skill_tags.build_alias_map(_SKILLS)
+        _SKILL_NAME = skill_tags.build_name_map(_SKILLS)
+    return _SKILL_ALIAS, _SKILL_NAME
+
+
+def candidate_skill_gaps(profile):
+    """候选人技能里词典未覆盖的（如 PyTorch/TensorFlow），返回缺口列表。"""
+    amap, _ = _load_skills()
+    _, gaps = skill_tags.map_candidate_skills(profile.get("skills") or [], amap)
+    return gaps
 
 
 def _parse_cities(s):
@@ -53,7 +70,6 @@ def _single_degree(s):
 
 
 def _job_min_degree(d):
-    """岗位 degree_min → 最低要求等级。'本科及以上'→2；'本科/硕士'→2(取最低)；'不限'/None→None。"""
     if d is None or (isinstance(d, float) and pd.isna(d)):
         return None
     s = str(d).strip()
@@ -69,7 +85,6 @@ def _job_min_degree(d):
 
 
 def _cand_degree(degrees):
-    """候选人学历列表 → 最高等级；空/全'不限' → None（不限制学历）。"""
     if not degrees:
         return None
     lvls = []
@@ -84,10 +99,10 @@ def _degree_ok(degree_min, degrees):
     if not degrees:
         return True
     cand = _cand_degree(degrees)
-    if cand is None:  # 候选人"不限" → 不限制学历
+    if cand is None:
         return True
     job_req = _job_min_degree(degree_min)
-    if job_req is None:  # 岗位未注明/不限
+    if job_req is None:
         return True
     return cand >= job_req
 
@@ -131,7 +146,6 @@ def filter_hard(df, profile):
 
 
 def _raw_hits(text, keywords):
-    """返回命中的关键词（ASCII 用词边界、中文用子串；不去重叠）。"""
     if not text or not keywords:
         return []
     t = str(text)
@@ -141,7 +155,7 @@ def _raw_hits(text, keywords):
         if not k:
             continue
         if re.search(r"[a-zA-Z]", k):
-            if re.search(r"(?<![a-zA-Z0-9])" + re.escape(k) + r"(?![a-zA-Z0-9])", t, re.IGNORECASE):
+            if re.search(r"(?<![a-zA-Z0-9_])" + re.escape(k) + r"(?![a-zA-Z0-9_])", t, re.IGNORECASE):
                 hits.append(k)
         else:
             if k in t:
@@ -150,7 +164,6 @@ def _raw_hits(text, keywords):
 
 
 def _dedupe_overlap(hits):
-    """最长匹配去重叠：若命中词 A 是命中词 B 的子串，去掉 A（避免"数据"+"数据分析"重复计分）。"""
     kept = []
     for h in sorted(set(hits), key=len, reverse=True):
         if not any(h in k2 for k2 in kept):
@@ -158,9 +171,15 @@ def _dedupe_overlap(hits):
     return kept
 
 
-def score_jobs(df, profile):
+def score_jobs(df, profile, skill_tag_weight=0.0):
     dk = profile.get("direction_keywords") or []
     sk = profile.get("skills") or []
+    amap, sname = (None, {})
+    cand_ids = set()
+    if skill_tag_weight > 0:
+        amap, sname = _load_skills()
+        cand_ids, _ = skill_tags.map_candidate_skills(sk, amap)
+        cand_ids = set(cand_ids)
     scores, tags_list = [], []
     for _, r in df.iterrows():
         dh = _dedupe_overlap(_raw_hits(r.get("岗位"), dk) + _raw_hits(r.get("类别"), dk))
@@ -173,12 +192,25 @@ def score_jobs(df, profile):
                 fresh = 1.0
             elif days <= 90:
                 fresh = 0.5
-        score = W_DIRECTION * len(dh) + W_SKILL * len(sh) + W_FRESH * fresh
+        st_score = 0.0
+        st_names = []
+        if amap is not None and cand_ids:
+            t_ids = set(skill_tags.match_skill_ids(r.get("岗位"), amap))
+            c_ids = set(skill_tags.match_skill_ids(str(r.get("类别") or ""), amap))
+            d_ids = set(skill_tags.match_skill_ids(str(r.get("部门") or ""), amap))
+            inter = cand_ids & (t_ids | c_ids | d_ids)
+            for sid in inter:
+                st_score += W_SKILL_TAG_TITLE if sid in t_ids else W_SKILL_TAG_OTHER
+            st_score *= skill_tag_weight
+            st_names = [sname.get(sid, sid) for sid in sorted(inter)]
+        score = W_DIRECTION * len(dh) + W_SKILL * len(sh) + W_FRESH * fresh + st_score
         tags = []
         if dh:
             tags.append("方向:" + "、".join(dh))
         if sh:
             tags.append("技能:" + "、".join(sh))
+        if st_names:
+            tags.append("技能标签:" + "、".join(st_names))
         scores.append(round(score, 1))
         tags_list.append("；".join(tags))
     df = df.copy()
@@ -188,7 +220,6 @@ def score_jobs(df, profile):
 
 
 def validate_profile(profile):
-    """校验画像；top_k 钳制为正整数（1..100）。返回 (ok, err)。"""
     if not isinstance(profile, dict):
         return False, "画像必须是 JSON 对象"
     for key in ("cities", "recruit_types", "degrees", "direction_keywords", "skills"):
@@ -205,7 +236,7 @@ def validate_profile(profile):
     return True, ""
 
 
-def match(profile):
+def match(profile, skill_tag_weight=0.0):
     ok, err = validate_profile(profile)
     if not ok:
         raise ValueError(err)
@@ -213,7 +244,7 @@ def match(profile):
     df = filter_hard(df, profile)
     if df.empty:
         return df
-    df = score_jobs(df, profile)
+    df = score_jobs(df, profile, skill_tag_weight=skill_tag_weight)
     df = df.sort_values(["score", "发布时间_dt", "id"], ascending=[False, False, True])
     k = int(profile.get("top_k", 20))
     return df.head(k).reset_index(drop=True)

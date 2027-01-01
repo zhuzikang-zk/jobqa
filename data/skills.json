@@ -1,0 +1,354 @@
+[
+  {
+    "id": "python",
+    "name": "Python",
+    "category": "编程与数据",
+    "aliases": [
+      "Python"
+    ]
+  },
+  {
+    "id": "sql",
+    "name": "SQL / 数据库",
+    "category": "编程与数据",
+    "aliases": [
+      "SQL",
+      "MySQL",
+      "SQLite",
+      "数据库",
+      "数据库查询",
+      "数据库设计",
+      "多表查询"
+    ]
+  },
+  {
+    "id": "pandas",
+    "name": "pandas / 数据处理",
+    "category": "编程与数据",
+    "aliases": [
+      "pandas",
+      "numpy",
+      "数据处理",
+      "Excel",
+      "VBA",
+      "Power Query"
+    ]
+  },
+  {
+    "id": "data_clean",
+    "name": "数据清洗 / 标注 / 质量",
+    "category": "编程与数据",
+    "aliases": [
+      "数据清洗",
+      "清洗",
+      "数据标注",
+      "标注",
+      "数据质量",
+      "数据整理",
+      "语料整理",
+      "数据管线",
+      "数据生产管线",
+      "数据合成",
+      "合成数据",
+      "数据标准"
+    ]
+  },
+  {
+    "id": "bigdata",
+    "name": "大数据 / ETL",
+    "category": "编程与数据",
+    "aliases": [
+      "Hadoop",
+      "Spark",
+      "Hive",
+      "HBase",
+      "ETL",
+      "大数据",
+      "华为云"
+    ]
+  },
+  {
+    "id": "bi",
+    "name": "BI / 数据分析",
+    "category": "编程与数据",
+    "aliases": [
+      "BI",
+      "Tableau",
+      "PowerBI",
+      "FineReport",
+      "帆软",
+      "数据分析",
+      "指标体系",
+      "数据可视化",
+      "可视化",
+      "看板",
+      "数据产品"
+    ]
+  },
+  {
+    "id": "ml_basic",
+    "name": "机器学习 / 深度学习基础",
+    "category": "编程与数据",
+    "aliases": [
+      "机器学习",
+      "深度学习",
+      "ML",
+      "DL",
+      "自然语言处理",
+      "NLP",
+      "分类",
+      "回归"
+    ]
+  },
+  {
+    "id": "algo_coding",
+    "name": "数据结构 / 算法题",
+    "category": "编程与数据",
+    "aliases": [
+      "数据结构",
+      "算法设计",
+      "算法基础",
+      "LeetCode",
+      "编程竞赛",
+      "算法与数据结构"
+    ]
+  },
+  {
+    "id": "llm_api",
+    "name": "大模型 API 调用",
+    "category": "大模型应用",
+    "aliases": [
+      "大模型 API",
+      "LLM API",
+      "大模型API",
+      "OpenAI SDK",
+      "DeepSeek API",
+      "大模型接口",
+      "调用大模型",
+      "大模型"
+    ]
+  },
+  {
+    "id": "prompt",
+    "name": "Prompt / 上下文工程",
+    "category": "大模型应用",
+    "aliases": [
+      "Prompt Engineering",
+      "Prompt",
+      "Context Engineering",
+      "上下文工程",
+      "提示词工程",
+      "提示词"
+    ]
+  },
+  {
+    "id": "rag",
+    "name": "RAG / 检索增强",
+    "category": "大模型应用",
+    "aliases": [
+      "RAG",
+      "检索增强",
+      "知识库",
+      "向量数据库",
+      "向量库",
+      "Embedding",
+      "FAISS",
+      "Chroma",
+      "检索",
+      "重排"
+    ]
+  },
+  {
+    "id": "function_calling",
+    "name": "Function Calling / 工具调用",
+    "category": "大模型应用",
+    "aliases": [
+      "Function Calling",
+      "Tool Calling",
+      "工具调用准确率",
+      "工具调用成功率",
+      "工具调用",
+      "MCP",
+      "Skills 接入",
+      "结构化 JSON",
+      "JSON 输出",
+      "结构化输出"
+    ]
+  },
+  {
+    "id": "agent",
+    "name": "Agent / 智能体",
+    "category": "大模型应用",
+    "aliases": [
+      "AI Agent",
+      "Agent",
+      "智能体",
+      "Multi-Agent",
+      "多智能体",
+      "多 Agent 协作",
+      "工作流编排",
+      "任务规划",
+      "记忆管理",
+      "长短期记忆"
+    ]
+  },
+  {
+    "id": "agent_fw",
+    "name": "Agent 框架 / 低代码平台",
+    "category": "大模型应用",
+    "aliases": [
+      "LangChain",
+      "LangGraph",
+      "LlamaIndex",
+      "AutoGen",
+      "Dify",
+      "Coze",
+      "n8n"
+    ]
+  },
+  {
+    "id": "speech",
+    "name": "语音 / 多模态",
+    "category": "大模型应用",
+    "aliases": [
+      "语音识别",
+      "语音合成",
+      "语音助手",
+      "语音",
+      "ASR",
+      "TTS",
+      "多模态"
+    ]
+  },
+  {
+    "id": "backend",
+    "name": "后端 / 接口开发",
+    "category": "工程与部署",
+    "aliases": [
+      "FastAPI",
+      "Flask",
+      "RESTful",
+      "后端服务",
+      "Web 后端",
+      "后端",
+      "接口开发",
+      "接口设计",
+      "API 开发",
+      "服务开发"
+    ]
+  },
+  {
+    "id": "web",
+    "name": "Web / 前端基础",
+    "category": "工程与部署",
+    "aliases": [
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "Vue",
+      "Streamlit",
+      "Web 应用",
+      "Web",
+      "前端"
+    ]
+  },
+  {
+    "id": "deploy",
+    "name": "部署 / 容器 / 中间件",
+    "category": "工程与部署",
+    "aliases": [
+      "Docker",
+      "容器化",
+      "缓存",
+      "消息队列",
+      "模型部署",
+      "私有化部署",
+      "部署",
+      "运维",
+      "集群",
+      "Linux"
+    ]
+  },
+  {
+    "id": "git",
+    "name": "Git / GitHub",
+    "category": "工程与部署",
+    "aliases": [
+      "GitHub",
+      "Git",
+      "版本管理",
+      "开源"
+    ]
+  },
+  {
+    "id": "ai_coding",
+    "name": "AI 编程工具",
+    "category": "工程与部署",
+    "aliases": [
+      "Claude Code",
+      "GitHub Copilot",
+      "Copilot Space",
+      "Copilot",
+      "Codex",
+      "AI 编程工具",
+      "AI 编码工具",
+      "AI 辅助编码",
+      "AI 编程",
+      "AI 编码",
+      "AI 原生方式",
+      "DeepSeek Harness"
+    ]
+  },
+  {
+    "id": "c_cpp",
+    "name": "C/C++ / 嵌入式",
+    "category": "工程与部署",
+    "aliases": [
+      "C/C++",
+      "C++",
+      "嵌入式",
+      "车载"
+    ]
+  },
+  {
+    "id": "eval",
+    "name": "评测 / 测试集 / 质量评估",
+    "category": "评测与质量",
+    "aliases": [
+      "评测",
+      "测试集",
+      "Benchmark",
+      "LLM-as-a-Judge",
+      "rubric",
+      "badcase",
+      "质量评估",
+      "效果评估",
+      "结果评估",
+      "测评",
+      "回归测试",
+      "验证脚本",
+      "模型评测指标",
+      "指标设计"
+    ]
+  },
+  {
+    "id": "docs",
+    "name": "需求分析 / 文档 / 沟通",
+    "category": "背景与软技能",
+    "aliases": [
+      "需求分析",
+      "需求文档",
+      "需求梳理",
+      "文档",
+      "沟通",
+      "跨团队",
+      "协作",
+      "协调",
+      "培训",
+      "报告",
+      "汇报",
+      "文案",
+      "用户手册"
+    ]
+  }
+]

@@ -153,10 +153,11 @@ elif page == "🎯 求职匹配":
             "top_k": topk,
         }
 
+    skill_w = st.slider("技能标签分权重（0=关闭）", 0.0, 2.0, 0.0, 0.5)
     if st.button("开始匹配") and profile:
         with st.spinner("匹配中…"):
             try:
-                result = matcher.match(profile)
+                result = matcher.match(profile, skill_tag_weight=skill_w)
             except Exception as e:
                 st.error(f"匹配出错：{e}")
                 result = None
