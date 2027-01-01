@@ -1,7 +1,6 @@
 [
   {
     "id": "esign",
-    "priority": "A",
     "company": "e签宝",
     "title": "ai应用开发工程师(J10459)",
     "city": "杭州",
@@ -15,7 +14,6 @@
   },
   {
     "id": "ali_qianwen",
-    "priority": "A",
     "company": "阿里巴巴",
     "title": "千问办公-Agent评测实习生",
     "city": "杭州",
@@ -29,7 +27,6 @@
   },
   {
     "id": "ali_zhiduoxing",
-    "priority": "A",
     "company": "阿里巴巴",
     "title": "智多星-大模型/Agent数据实习生-work方向",
     "city": "北京、杭州",
@@ -43,7 +40,6 @@
   },
   {
     "id": "whalecloud",
-    "priority": "A",
     "company": "浩鲸科技",
     "title": "AI应用开发—南京—2027届校招(J18169)",
     "city": "南京",
@@ -57,7 +53,6 @@
   },
   {
     "id": "aispeech",
-    "priority": "A",
     "company": "思必驰",
     "title": "AI Agent研发工程师-2027届",
     "city": "苏州",
@@ -71,7 +66,6 @@
   },
   {
     "id": "iflytek",
-    "priority": "B",
     "company": "科大讯飞",
     "title": "AI Agent 应用研发工程师(J14187)",
     "city": "合肥",
@@ -85,7 +79,6 @@
   },
   {
     "id": "bosch",
-    "priority": "B",
     "company": "博世",
     "title": "大模型智能体开发实习生-XC",
     "city": "苏州",
@@ -99,7 +92,6 @@
   },
   {
     "id": "dreame_da",
-    "priority": "B",
     "company": "追觅科技",
     "title": "数据分析师(J66506)",
     "city": "苏州",
@@ -113,7 +105,6 @@
   },
   {
     "id": "cttq",
-    "priority": "B",
     "company": "正大天晴",
     "title": "AI应用工程师（2027届校招）",
     "city": "南京",
@@ -127,7 +118,6 @@
   },
   {
     "id": "jxepdi",
-    "priority": "B",
     "company": "电建江西院",
     "title": "AI应用开发实习",
     "city": "南昌",

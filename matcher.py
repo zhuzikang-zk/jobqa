@@ -2,7 +2,6 @@
 """人岗匹配 v0：可解释规则 + 关键词打分，不依赖 LLM / 不联网。
 
 数据源：jobsearchradar 招聘库 jobs.db（快照）。
-关键词匹配规则：ASCII 词边界（大小写不敏感）、中文子串 + 最长匹配去重叠。
 技能标签分（衔接点，默认关闭）：只对"岗位技能标签 ∩ 候选人技能"计分，见 score_jobs。
 """
 import sqlite3, glob, os, json, re
@@ -19,7 +18,6 @@ W_DIRECTION = 3.0
 W_SKILL = 2.0
 W_FRESH = 1.0
 
-# 技能标签分（衔接点）：标题命中 2.0，仅类别/部门命中 1.0（同一技能取最高，不累加）
 W_SKILL_TAG_TITLE = 2.0
 W_SKILL_TAG_OTHER = 1.0
 
@@ -39,13 +37,13 @@ def _load_skills():
         _SKILLS = skill_tags.load_skills(path)
         _SKILL_ALIAS = skill_tags.build_alias_map(_SKILLS)
         _SKILL_NAME = skill_tags.build_name_map(_SKILLS)
-    return _SKILL_ALIAS, _SKILL_NAME
+    return _SKILL_ALIAS, _SKILL_NAME, _SKILLS
 
 
 def candidate_skill_gaps(profile):
     """候选人技能里词典未覆盖的（如 PyTorch/TensorFlow），返回缺口列表。"""
-    amap, _ = _load_skills()
-    _, gaps = skill_tags.map_candidate_skills(profile.get("skills") or [], amap)
+    amap, sname, _skills = _load_skills()
+    _, gaps = skill_tags.map_candidate_skills(profile.get("skills") or [], amap, sname)
     return gaps
 
 
@@ -174,12 +172,14 @@ def _dedupe_overlap(hits):
 def score_jobs(df, profile, skill_tag_weight=0.0):
     dk = profile.get("direction_keywords") or []
     sk = profile.get("skills") or []
-    amap, sname = (None, {})
     cand_ids = set()
+    cand_alias = None
+    sname = {}
     if skill_tag_weight > 0:
-        amap, sname = _load_skills()
-        cand_ids, _ = skill_tags.map_candidate_skills(sk, amap)
+        amap, sname, skills_list = _load_skills()
+        cand_ids, _ = skill_tags.map_candidate_skills(sk, amap, sname)
         cand_ids = set(cand_ids)
+        cand_alias = skill_tags.build_alias_map_for_ids(skills_list, cand_ids) if cand_ids else {}
     scores, tags_list = [], []
     for _, r in df.iterrows():
         dh = _dedupe_overlap(_raw_hits(r.get("岗位"), dk) + _raw_hits(r.get("类别"), dk))
@@ -194,11 +194,11 @@ def score_jobs(df, profile, skill_tag_weight=0.0):
                 fresh = 0.5
         st_score = 0.0
         st_names = []
-        if amap is not None and cand_ids:
-            t_ids = set(skill_tags.match_skill_ids(r.get("岗位"), amap))
-            c_ids = set(skill_tags.match_skill_ids(str(r.get("类别") or ""), amap))
-            d_ids = set(skill_tags.match_skill_ids(str(r.get("部门") or ""), amap))
-            inter = cand_ids & (t_ids | c_ids | d_ids)
+        if cand_alias:
+            t_ids = set(skill_tags.match_skill_ids(r.get("岗位"), cand_alias))
+            c_ids = set(skill_tags.match_skill_ids(str(r.get("类别") or ""), cand_alias))
+            d_ids = set(skill_tags.match_skill_ids(str(r.get("部门") or ""), cand_alias))
+            inter = (t_ids | c_ids | d_ids) & cand_ids
             for sid in inter:
                 st_score += W_SKILL_TAG_TITLE if sid in t_ids else W_SKILL_TAG_OTHER
             st_score *= skill_tag_weight

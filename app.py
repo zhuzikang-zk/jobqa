@@ -154,6 +154,10 @@ elif page == "🎯 求职匹配":
         }
 
     skill_w = st.slider("技能标签分权重（0=关闭）", 0.0, 2.0, 0.0, 0.5)
+    if profile:
+        _gaps = matcher.candidate_skill_gaps(profile)
+        if _gaps:
+            st.warning("以下候选技能在词典中未覆盖（匹配时会被忽略）：" + "、".join(_gaps))
     if st.button("开始匹配") and profile:
         with st.spinner("匹配中…"):
             try:

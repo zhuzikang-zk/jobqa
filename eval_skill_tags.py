@@ -2,6 +2,7 @@
 """衔接点2：JD -> 技能标签小评测。职责+要求=核心，加分项=加分。"""
 import os, json, datetime
 import skill_tags
+import matcher
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS_PATH = os.path.join(HERE, "data", "skills.json")
@@ -17,7 +18,8 @@ def main():
 
     out = ["# JD → 技能标签小评测（衔接点2）\n\n",
            f"> 生成时间：{datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}\n",
-           f"> 数据版本：data/skills.json + data/jds.json（公开副本 2027-01-02）\n\n"]
+           f"> 数据源 snapshot：{os.path.basename(os.path.dirname(matcher.DB))}\n",
+           "> 数据版本：data/skills.json + data/jds.json（公开副本 2027-01-02）\n\n"]
     out.append("| JD | 公司 | 岗位 | 核心命中数 | 核心命中（职责+要求） | 加分命中（加分项） |\n|---|---|---|---|---|---|\n")
     all_core, all_bonus = {}, {}
     for jd in jds:
@@ -40,11 +42,12 @@ def main():
     for sid in sorted(all_bonus, key=lambda x: -all_bonus[x]):
         out.append(f"  - {name_map.get(sid, sid)} ×{all_bonus[sid]}\n")
 
-    out.append("\n## 误命中 / 漏命中案例（具体）\n\n")
-    out.append("- 误命中（宽别名）：llm_api 别名含“大模型”，会把“大模型算法工程师/大模型训练”岗位标成“大模型 API 调用”（实为模型研发，非调 API）。\n")
-    out.append("- 误命中（短别名）：bigdata 别名“大数据”会命中“大数据/ETL”精确词，也会命中“大数据平台”等广义岗；ML/DL/BI/Web 等短别名对含下划线词需边界兜底。\n")
-    out.append("- 漏命中：词典未覆盖“特征工程/模型微调/RLHF”等高频词，对应技能标签会漏。\n")
-    out.append("- 改进：别名分级（精确/宽）；宽别名（大模型、数据）降为软命中，不与精确别名同权重。\n")
+    out.append("\n## 误命中 / 漏命中案例（来自实际 JD 原文）\n\n")
+    out.append("- 误命中①（宽别名“大模型”→llm_api）：`ali_qianwen` 要求原文「了解大模型、Agent、RAG 等相关概念」；`ali_zhiduoxing` 职责「协同办公场景下大模型数据体系建设、训练数据生产管线」；`whalecloud` 职责「参与大模型训练，包括不限于语料整理、继续预训练、微调」——语境是“大模型/训练”，并非“调用大模型 API”，却被 llm_api 的别名“大模型”命中。\n")
+    out.append("- 误命中②（宽别名“大数据”→bigdata）：`cttq` 要求原文「人工智能、大数据、数据科学、计算机、软件工程等相关专业」——“大数据”是专业名，却被 bigdata 的别名“大数据”命中为“大数据 / ETL”技能。\n")
+    out.append("- 漏命中：`whalecloud` 原文「继续预训练、微调」、`bosch` 原文「对智能体输出开展常态化测试与基础质量评估」等训练/评测动作词未在词典别名中，模型训练/微调类技能会漏。\n")
+    out.append("- 正确命中示例：`bosch`「对智能体输出开展常态化测试与基础质量评估」→ 评测/测试集/质量评估（eval）；`whalecloud`「语料整理」→ 数据清洗/标注/质量（data_clean）。\n")
+    out.append("- 改进建议：别名分级（精确/宽）；宽别名（大模型、大数据）降为软命中或加负向上下文规则；补充“微调/预训练/评测”等别名。\n")
 
     out_path = os.path.join(HERE, "examples", "skill_labels_eval.md")
     with open(out_path, "w", encoding="utf-8") as f:

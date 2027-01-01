@@ -6,8 +6,11 @@
   - ASCII 别名词边界（含 [A-Za-z0-9_]），大小写不敏感
   - 中文/混合别名子串 + 首尾 ASCII 边界
   - 基于位置的 span 最长匹配：同一文本位置只留最长命中，其它位置独立计数
+  - 别名正则预编译缓存，避免每次 re.compile
 """
 import json, re
+
+_ALIAS_PAT = {}
 
 
 def load_skills(path):
@@ -29,15 +32,36 @@ def build_name_map(skills):
     return {s["id"]: s.get("name", s["id"]) for s in skills}
 
 
-def _find_spans(text, alias):
-    if not text or not alias:
-        return []
+def build_alias_map_for_ids(skills, ids):
+    """仅返回指定技能 id 的别名映射（交集模式下只匹配候选人技能的别名）。"""
+    ids = set(ids)
+    m = {}
+    for s in skills:
+        if s.get("id") in ids:
+            for a in s.get("aliases", []):
+                a = str(a).strip()
+                if a:
+                    m[a] = s["id"]
+    return m
+
+
+def _alias_pattern(alias):
+    pat = _ALIAS_PAT.get(alias)
+    if pat is not None:
+        return pat
     esc = re.escape(alias)
     a0, a1 = alias[0], alias[-1]
     pre = r"(?<![A-Za-z0-9_])" if (a0.isascii() and (a0.isalnum() or a0 == "_")) else ""
     post = r"(?![A-Za-z0-9_])" if (a1.isascii() and (a1.isalnum() or a1 == "_")) else ""
-    pat = pre + esc + post
-    return [(m.start(), m.end()) for m in re.finditer(pat, text, re.IGNORECASE)]
+    pat = re.compile(pre + esc + post, re.IGNORECASE)
+    _ALIAS_PAT[alias] = pat
+    return pat
+
+
+def _find_spans(text, alias):
+    if not text or not alias:
+        return []
+    return [(m.start(), m.end()) for m in _alias_pattern(alias).finditer(text)]
 
 
 def match_spans(text, alias_map):
@@ -66,15 +90,34 @@ def match_skill_ids(text, alias_map):
     return ids
 
 
-def map_candidate_skills(candidate_skills, alias_map):
-    """把候选人技能串映射到词典技能 id；返回 (ids, 未命中的缺口列表)。"""
+def map_candidate_skills(candidate_skills, alias_map, name_map=None):
+    """把候选人技能串映射到词典技能 id；支持别名/词典 name（含按 / 拆分的部分）。
+    返回 (ids, 未命中的缺口列表)。
+    """
     lower = {a.lower(): sid for a, sid in alias_map.items()}
+    nm_lookup = {}
+    if name_map:
+        for sid, nm in name_map.items():
+            n = str(nm).strip()
+            if not n:
+                continue
+            nm_lookup[n.lower()] = sid
+            for part in re.split(r"[/／]", n):
+                p = part.strip().lower()
+                if p and p not in nm_lookup:
+                    nm_lookup[p] = sid
     ids, gaps = [], []
     for c in candidate_skills:
         c = str(c).strip()
         if not c:
             continue
-        sid = alias_map.get(c) or lower.get(c.lower())
+        sid = alias_map.get(c) or lower.get(c.lower()) or nm_lookup.get(c.lower())
+        if not sid:
+            for part in re.split(r"[/／]", c):
+                p = part.strip().lower()
+                if p and (lower.get(p) or nm_lookup.get(p)):
+                    sid = lower.get(p) or nm_lookup.get(p)
+                    break
         if sid:
             if sid not in ids:
                 ids.append(sid)
