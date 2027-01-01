@@ -2,6 +2,7 @@
 import sqlite3, glob, os, subprocess, json
 import pandas as pd
 import streamlit as st
+import matcher
 
 st.set_page_config(page_title="招聘数据智能问数系统", layout="wide")
 
@@ -115,4 +116,58 @@ elif page == "📊 分析看板":
 
 elif page == "🎯 求职匹配":
     st.title("🎯 求职匹配")
-    st.info("人岗匹配开发中——后续接入简历打分。")
+    st.caption("人岗匹配 v0：硬条件筛选 + 关键词打分（不依赖 LLM、不联网）")
+    examples_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "examples")
+    profile_files = sorted(glob.glob(os.path.join(examples_dir, "profile_*.json")))
+
+    mode = st.radio("画像来源", ["用内置示例画像", "手动填写画像"], horizontal=True)
+
+    profile = None
+    if mode == "用内置示例画像":
+        if profile_files:
+            names = []
+            for p in profile_files:
+                with open(p, encoding="utf-8") as f:
+                    names.append(json.load(f).get("name", os.path.basename(p)))
+            sel = st.selectbox("示例画像", names)
+            with open(profile_files[names.index(sel)], encoding="utf-8") as f:
+                profile = json.load(f)
+        else:
+            st.warning("未找到示例画像文件")
+    else:
+        cities = st.text_input("城市（逗号分隔，留空=不限）", "杭州")
+        rtypes = st.multiselect("类型", ["实习", "校招", "社招"])
+        degrees = st.multiselect("学历", ["不限", "大专", "本科", "硕士", "博士"])
+        dkw = st.text_input("方向关键词（逗号分隔）", "AI,大模型,Agent")
+        skills = st.text_input("技能（逗号分隔）", "Python,SQL")
+        topk = st.slider("Top-K", 5, 50, 20)
+        profile = {
+            "name": "手动画像",
+            "cities": [x.strip() for x in cities.split(",") if x.strip()],
+            "recruit_types": rtypes,
+            "degrees": degrees,
+            "grad_years": [],
+            "direction_keywords": [x.strip() for x in dkw.split(",") if x.strip()],
+            "skills": [x.strip() for x in skills.split(",") if x.strip()],
+            "publish_since": "",
+            "top_k": topk,
+        }
+
+    if st.button("开始匹配") and profile:
+        with st.spinner("匹配中…"):
+            try:
+                result = matcher.match(profile)
+            except Exception as e:
+                st.error(f"匹配出错：{e}")
+                result = None
+        if result is not None and not result.empty:
+            st.success(f"返回 Top-{len(result)} 条")
+            show = result[["公司", "岗位", "城市", "类型", "学历", "score", "tags", "链接"]].rename(columns={"tags": "命中理由"})
+            st.dataframe(
+                show,
+                column_config={"链接": st.column_config.LinkColumn("投递链接", display_text="打开 →")},
+                width="stretch",
+                hide_index=True,
+            )
+        else:
+            st.info("无匹配结果，试试放宽条件")

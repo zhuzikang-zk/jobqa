@@ -1,0 +1,11 @@
+{
+  "name": "示例画像4·北京·算法·硕士·社招",
+  "cities": ["北京"],
+  "recruit_types": ["社招"],
+  "degrees": ["硕士"],
+  "grad_years": [],
+  "direction_keywords": ["算法", "大模型", "机器学习", "深度学习"],
+  "skills": ["Python", "PyTorch", "TensorFlow"],
+  "publish_since": "2025-01-01",
+  "top_k": 20
+}

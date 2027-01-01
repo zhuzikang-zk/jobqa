@@ -1,0 +1,11 @@
+{
+  "name": "示例画像3·苏州·大模型·本科·校招",
+  "cities": ["苏州"],
+  "recruit_types": ["校招"],
+  "degrees": ["本科"],
+  "grad_years": [],
+  "direction_keywords": ["大模型", "NLP", "算法", "AI"],
+  "skills": ["Python", "PyTorch", "深度学习"],
+  "publish_since": "2026-06-01",
+  "top_k": 20
+}

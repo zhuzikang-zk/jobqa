@@ -1,0 +1,11 @@
+{
+  "name": "示例画像2·南京·数据·本科·校招",
+  "cities": ["南京"],
+  "recruit_types": ["校招"],
+  "degrees": ["本科"],
+  "grad_years": [],
+  "direction_keywords": ["数据", "数据分析", "大数据", "数据开发"],
+  "skills": ["Python", "SQL", "Spark", "Hadoop"],
+  "publish_since": "2026-06-01",
+  "top_k": 20
+}

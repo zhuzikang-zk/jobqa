@@ -1,0 +1,11 @@
+{
+  "name": "示例画像1·杭州·AI应用·本科·实习",
+  "cities": ["杭州"],
+  "recruit_types": ["实习"],
+  "degrees": ["本科"],
+  "grad_years": [],
+  "direction_keywords": ["AI", "大模型", "Agent", "RAG", "人工智能"],
+  "skills": ["Python", "SQL", "数据分析"],
+  "publish_since": "2026-06-01",
+  "top_k": 20
+}
