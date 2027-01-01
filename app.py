@@ -162,7 +162,7 @@ elif page == "🎯 求职匹配":
                 result = None
         if result is not None and not result.empty:
             st.success(f"返回 Top-{len(result)} 条")
-            show = result[["公司", "岗位", "城市", "类型", "学历", "score", "tags", "链接"]].rename(columns={"tags": "命中理由"})
+            show = result[["公司", "岗位", "城市", "类型", "学历", "发布时间", "score", "tags", "链接"]].rename(columns={"tags": "命中理由"})
             st.dataframe(
                 show,
                 column_config={"链接": st.column_config.LinkColumn("投递链接", display_text="打开 →")},
