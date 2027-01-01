@@ -2,11 +2,8 @@
 """技能词典加载与匹配（公开词典版）。
 
 来源：data/skills.json（复制自 jd_kb/skills_public.json，2027-01-02，只含公开字段 id/name/category/aliases）。
-匹配规则与 _tools/jd_kb.py 对齐：
-  - ASCII 别名词边界（含 [A-Za-z0-9_]），大小写不敏感
-  - 中文/混合别名子串 + 首尾 ASCII 边界
-  - 基于位置的 span 最长匹配：同一文本位置只留最长命中，其它位置独立计数
-  - 别名正则预编译缓存，避免每次 re.compile
+匹配规则与 _tools/jd_kb.py 对齐：ASCII 词边界（含 _）、中文/混合子串+首尾边界、基于位置的 span 最长匹配。
+别名正则预编译缓存。
 """
 import json, re
 
@@ -33,7 +30,7 @@ def build_name_map(skills):
 
 
 def build_alias_map_for_ids(skills, ids):
-    """仅返回指定技能 id 的别名映射（交集模式下只匹配候选人技能的别名）。"""
+    """仅返回指定技能 id 的别名映射（注意：仅作工具/测试用，不能替代全词典最长匹配）。"""
     ids = set(ids)
     m = {}
     for s in skills:
@@ -65,7 +62,6 @@ def _find_spans(text, alias):
 
 
 def match_spans(text, alias_map):
-    """基于位置的最长匹配：返回 [(start, end, skill_id, alias)]，按位置排序。"""
     raw = []
     for alias, sid in alias_map.items():
         for s, e in _find_spans(text, alias):
@@ -90,10 +86,15 @@ def match_skill_ids(text, alias_map):
     return ids
 
 
+def match_candidate_skill_ids(text, alias_map, cand_ids):
+    """先用全词典做 span 最长匹配，再与候选人技能 id 取交集（避免子集匹配的假阳性）。"""
+    ids = match_skill_ids(text, alias_map)
+    cand = set(cand_ids)
+    return [i for i in ids if i in cand]
+
+
 def map_candidate_skills(candidate_skills, alias_map, name_map=None):
-    """把候选人技能串映射到词典技能 id；支持别名/词典 name（含按 / 拆分的部分）。
-    返回 (ids, 未命中的缺口列表)。
-    """
+    """把候选人技能串映射到词典技能 id；支持别名/词典 name（含按 / 拆分的部分）。返回 (ids, 缺口)。"""
     lower = {a.lower(): sid for a, sid in alias_map.items()}
     nm_lookup = {}
     if name_map:
